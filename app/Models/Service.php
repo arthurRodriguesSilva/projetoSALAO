@@ -13,6 +13,20 @@ class Service extends Model
         'description',
         'price',
         'duration',
-        'active'
+        'active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'duration' => 'integer',
+            'active' => 'boolean',
+        ];
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
 }

@@ -1,71 +1,44 @@
 @extends('layouts.app')
 
 @section('content')
-
-<h1>Serviços</h1>
-
-<a href="/services/create" class="btn btn-primary mb-3">
-    Novo Serviço
-</a>
-
-<hr>
-
-@foreach($services as $service)
-
-    <div class="card mb-3">
-
-        <div class="card-body">
-
-            <h2>
-                {{ $service->name }}
-            </h2>
-
-            <p>
-                {{ $service->description }}
-            </p>
-
-            <p>
-                R$ {{ $service->price }}
-            </p>
-
-            <p>
-                {{ $service->duration }} min
-            </p>
-
-            <a
-                href="/services/{{ $service->id }}/edit"
-                class="btn btn-warning"
-            >
-
-                Editar
-
-            </a>
-
-            <form
-                action="/services/{{ $service->id }}"
-                method="POST"
-                style="display:inline-block;"
-            >
-
-                @csrf
-                @method('DELETE')
-
-                <button
-                    type="submit"
-                    class="btn btn-danger"
-                >
-
-                    Excluir
-
-                </button>
-
-            </form>
-
-        </div>
-
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">Catálogo</span>
+        <h1>Serviços</h1>
+        <p>Configure duração, preço e disponibilidade dos serviços oferecidos.</p>
     </div>
+    <a href="{{ route('services.create') }}" class="btn btn-primary">Novo serviço</a>
+</div>
 
-@endforeach
-
+<div class="row g-3">
+    @forelse($services as $service)
+        <div class="col-md-6 col-xl-4">
+            <div class="record-card">
+                <div class="d-flex justify-content-between gap-3">
+                    <div>
+                        <span class="status-badge {{ $service->active ? 'status-confirmed' : 'status-canceled' }}">
+                            {{ $service->active ? 'Ativo' : 'Inativo' }}
+                        </span>
+                        <h2 class="mt-3">{{ $service->name }}</h2>
+                    </div>
+                    <strong class="service-price">R$ {{ number_format($service->price, 2, ',', '.') }}</strong>
+                </div>
+                <p>{{ $service->description ?: 'Sem descrição.' }}</p>
+                <small>{{ $service->duration }} minutos</small>
+                <div class="record-actions mt-3">
+                    <a href="{{ route('services.edit', $service) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <form action="{{ route('services.destroy', $service) }}" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Excluir este serviço?')">Excluir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @empty
+        <div class="col-12">
+            <div class="panel-card empty-state">Nenhum serviço cadastrado.</div>
+        </div>
+    @endforelse
+</div>
 @endsection
-

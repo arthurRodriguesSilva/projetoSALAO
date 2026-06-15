@@ -26,13 +26,30 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $data = $request->validated();
+        $phone = $data['phone'] ?? null;
+        unset($data['phone']);
+
+        $request->user()->fill($data);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if ($request->user()->hasRole('client')
+            && ($request->has('phone') || $request->user()->client)) {
+            $request->user()->client()->updateOrCreate(
+                ['user_id' => $request->user()->id],
+                [
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                    'phone' => $phone ?? $request->user()->client?->phone ?? '',
+                    'active' => true,
+                ]
+            );
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

@@ -35,4 +35,24 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
+    'whatsapp' => [
+        // Valores aceitos: disabled, log, meta ou generic.
+        'provider' => env('WHATSAPP_PROVIDER', 'log'),
+        'api_url' => env('WHATSAPP_API_URL'),
+        'api_token' => env('WHATSAPP_API_TOKEN'),
+        'from_number' => env('WHATSAPP_FROM_NUMBER'),
+        'country_code' => env('WHATSAPP_COUNTRY_CODE', '55'),
+        'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
+        'allow_freeform' => (bool) env('WHATSAPP_ALLOW_FREEFORM', false),
+        'confirmation_template' => env('WHATSAPP_CONFIRMATION_TEMPLATE'),
+        'reminder_template' => env('WHATSAPP_REMINDER_TEMPLATE'),
+        'template_language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'pt_BR'),
+    ],
+
 ];

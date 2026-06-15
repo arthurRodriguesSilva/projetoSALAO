@@ -1,95 +1,43 @@
 @extends('layouts.app')
 
 @section('content')
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">Equipe</span>
+        <h1>Novo profissional</h1>
+        <p>Adicione um novo especialista à equipe da barbearia.</p>
+    </div>
+</div>
 
-<h1>
-    Novo Profissional
-</h1>
-
-<form action="/professionals" method="POST">
-
+<form action="{{ route('professionals.store') }}" method="POST" class="panel-card form-card">
     @csrf
 
-    <div class="mb-3">
-
-        <label>
-            Nome
-        </label>
-
-        <input
-            type="text"
-            name="name"
-            class="form-control"
-        >
-
+    <div class="row g-3">
+        <div class="col-12">
+            <label for="name" class="form-label">Nome completo</label>
+            <input id="name" type="text" name="name" value="{{ old('name') }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label for="phone" class="form-label">Telefone</label>
+            <input id="phone" type="text" name="phone" value="{{ old('phone') }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label for="email" class="form-label">Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control">
+        </div>
+        <div class="col-md-8">
+            <label for="specialty" class="form-label">Especialidade</label>
+            <input id="specialty" type="text" name="specialty" value="{{ old('specialty') }}" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+            <label for="commission_percentage" class="form-label">Comissão (%)</label>
+            <input id="commission_percentage" type="number" step="0.01" min="0" max="100" name="commission_percentage" value="{{ old('commission_percentage') }}" class="form-control" required>
+        </div>
     </div>
 
-    <div class="mb-3">
-
-        <label>
-            Telefone
-        </label>
-
-        <input
-            type="text"
-            name="phone"
-            class="form-control"
-        >
-
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar profissional</button>
+        <a href="{{ route('professionals.index') }}" class="btn btn-outline-secondary">Cancelar</a>
     </div>
-
-    <div class="mb-3">
-
-        <label>
-            Email
-        </label>
-
-        <input
-            type="email"
-            name="email"
-            class="form-control"
-        >
-
-    </div>
-
-    <div class="mb-3">
-
-        <label>
-            Especialidade
-        </label>
-
-        <input
-            type="text"
-            name="specialty"
-            class="form-control"
-        >
-
-    </div>
-
-    <div class="mb-3">
-
-        <label>
-            Comissão %
-        </label>
-
-        <input
-            type="number"
-            name="commission_percentage"
-            class="form-control"
-        >
-
-    </div>
-
-    <button
-        type="submit"
-        class="btn btn-success"
-    >
-
-        Salvar
-
-    </button>
-
 </form>
-
 @endsection
-

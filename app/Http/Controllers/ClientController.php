@@ -2,19 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreClientRequest;
 use App\Models\Client;
-use Illuminate\Http\Request;
 
 class ClientController extends Controller
 {
     public function index()
     {
-        $clients = Client::all();
+        $clients = Client::orderBy('name')->get();
 
-        return view(
-            'clients.index',
-            compact('clients')
-        );
+        return view('clients.index', compact('clients'));
     }
 
     public function create()
@@ -22,65 +19,36 @@ class ClientController extends Controller
         return view('clients.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreClientRequest $request)
     {
-        Client::create([
+        Client::create($request->validated() + ['active' => true]);
 
-            'name' => $request->name,
-
-            'phone' => $request->phone,
-
-            'email' => $request->email,
-
-            'birth_date' => $request->birth_date,
-
-            'notes' => $request->notes,
-
-            'active' => 1
-
-        ]);
-
-        return redirect('/clients');
+        return redirect()->route('clients.index')
+            ->with('success', 'Cliente cadastrado com sucesso.');
     }
 
-    public function edit($id)
+    public function edit(Client $client)
     {
-        $client = Client::findOrFail($id);
-
-        return view(
-            'clients.edit',
-            compact('client')
-        );
+        return view('clients.edit', compact('client'));
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreClientRequest $request, Client $client)
     {
-        $client = Client::findOrFail($id);
+        $client->update($request->validated());
 
-        $client->update([
-
-            'name' => $request->name,
-
-            'phone' => $request->phone,
-
-            'email' => $request->email,
-
-            'birth_date' => $request->birth_date,
-
-            'notes' => $request->notes
-
-        ]);
-
-        return redirect('/clients');
+        return redirect()->route('clients.index')
+            ->with('success', 'Cliente atualizado com sucesso.');
     }
 
-    public function destroy($id)
+    public function destroy(Client $client)
     {
-        $client = Client::findOrFail($id);
+        if ($client->appointments()->exists()) {
+            return back()->with('error', 'Não é possível excluir um cliente com agendamentos.');
+        }
 
         $client->delete();
 
-        return redirect('/clients');
+        return redirect()->route('clients.index')
+            ->with('success', 'Cliente excluído com sucesso.');
     }
 }
-

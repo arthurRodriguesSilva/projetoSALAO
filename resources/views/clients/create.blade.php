@@ -1,94 +1,43 @@
 @extends('layouts.app')
 
 @section('content')
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">Relacionamento</span>
+        <h1>Novo cliente</h1>
+        <p>Cadastre os dados essenciais para agilizar futuros atendimentos.</p>
+    </div>
+</div>
 
-<h1>
-    Novo Cliente
-</h1>
-
-<form action="/clients" method="POST">
-
+<form action="{{ route('clients.store') }}" method="POST" class="panel-card form-card">
     @csrf
 
-    <div class="mb-3">
-
-        <label>
-            Nome
-        </label>
-
-        <input
-            type="text"
-            name="name"
-            class="form-control"
-        >
-
+    <div class="row g-3">
+        <div class="col-12">
+            <label for="name" class="form-label">Nome completo</label>
+            <input id="name" type="text" name="name" value="{{ old('name') }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label for="phone" class="form-label">Telefone</label>
+            <input id="phone" type="text" name="phone" value="{{ old('phone') }}" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+            <label for="email" class="form-label">Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control">
+        </div>
+        <div class="col-md-6">
+            <label for="birth_date" class="form-label">Data de nascimento</label>
+            <input id="birth_date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control">
+        </div>
+        <div class="col-12">
+            <label for="notes" class="form-label">Observações</label>
+            <textarea id="notes" name="notes" class="form-control" rows="4">{{ old('notes') }}</textarea>
+        </div>
     </div>
 
-    <div class="mb-3">
-
-        <label>
-            Telefone
-        </label>
-
-        <input
-            type="text"
-            name="phone"
-            class="form-control"
-        >
-
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar cliente</button>
+        <a href="{{ route('clients.index') }}" class="btn btn-outline-secondary">Cancelar</a>
     </div>
-
-    <div class="mb-3">
-
-        <label>
-            Email
-        </label>
-
-        <input
-            type="email"
-            name="email"
-            class="form-control"
-        >
-
-    </div>
-
-    <div class="mb-3">
-
-        <label>
-            Data Nascimento
-        </label>
-
-        <input
-            type="date"
-            name="birth_date"
-            class="form-control"
-        >
-
-    </div>
-
-    <div class="mb-3">
-
-        <label>
-            Observações
-        </label>
-
-        <textarea
-            name="notes"
-            class="form-control"
-        ></textarea>
-
-    </div>
-
-    <button
-        type="submit"
-        class="btn btn-success"
-    >
-
-        Salvar
-
-    </button>
-
 </form>
-
 @endsection
-

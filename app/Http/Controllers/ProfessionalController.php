@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProfessionalRequest;
 use App\Models\Professional;
-use Illuminate\Http\Request;
 
 class ProfessionalController extends Controller
 {
@@ -19,47 +19,36 @@ class ProfessionalController extends Controller
         return view('professionals.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreProfessionalRequest $request)
     {
-        Professional::create([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'specialty' => $request->specialty,
-            'commission_percentage' => $request->commission_percentage,
-            'active' => true,
-        ]);
+        Professional::create($request->validated() + ['active' => true]);
 
-        return redirect('/professionals');
+        return redirect()->route('professionals.index')
+            ->with('success', 'Profissional cadastrado com sucesso.');
     }
 
-    public function edit($id)
+    public function edit(Professional $professional)
     {
-        $professional = Professional::findOrFail($id);
-
         return view('professionals.edit', compact('professional'));
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreProfessionalRequest $request, Professional $professional)
     {
-        $professional = Professional::findOrFail($id);
+        $professional->update($request->validated());
 
-        $professional->update([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'specialty' => $request->specialty,
-            'commission_percentage' => $request->commission_percentage,
-        ]);
-
-        return redirect('/professionals');
+        return redirect()->route('professionals.index')
+            ->with('success', 'Profissional atualizado com sucesso.');
     }
 
-    public function destroy($id)
+    public function destroy(Professional $professional)
     {
-        $professional = Professional::findOrFail($id);
+        if ($professional->appointments()->exists()) {
+            return back()->with('error', 'Não é possível excluir um profissional com agendamentos.');
+        }
+
         $professional->delete();
 
-        return redirect('/professionals');
+        return redirect()->route('professionals.index')
+            ->with('success', 'Profissional excluído com sucesso.');
     }
 }

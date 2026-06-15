@@ -15,6 +15,21 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('clients.index')" :active="request()->routeIs('clients.*')">
+                        Clientes
+                    </x-nav-link>
+                    <x-nav-link :href="route('services.index')" :active="request()->routeIs('services.*')">
+                        Serviços
+                    </x-nav-link>
+                    <x-nav-link :href="route('professionals.index')" :active="request()->routeIs('professionals.*')">
+                        Profissionais
+                    </x-nav-link>
+                    <x-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
+                        Agenda
+                    </x-nav-link>
+                    <x-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
+                        Agendamentos
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -69,6 +84,21 @@
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('clients.index')" :active="request()->routeIs('clients.*')">
+                Clientes
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('services.index')" :active="request()->routeIs('services.*')">
+                Serviços
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('professionals.index')" :active="request()->routeIs('professionals.*')">
+                Profissionais
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('agenda')" :active="request()->routeIs('agenda')">
+                Agenda
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
+                Agendamentos
             </x-responsive-nav-link>
         </div>
 

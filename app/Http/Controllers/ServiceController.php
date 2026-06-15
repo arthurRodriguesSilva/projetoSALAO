@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreServiceRequest;
 use App\Models\Service;
-use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
     public function index()
     {
-        $services = Service::all();
+        $services = Service::orderBy('name')->get();
 
         return view('services.index', compact('services'));
     }
@@ -19,47 +19,36 @@ class ServiceController extends Controller
         return view('services.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreServiceRequest $request)
     {
-        Service::create([
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'duration' => $request->duration,
-            'active' => 1
-        ]);
+        Service::create($request->validated() + ['active' => true]);
 
-        return redirect('/services');
+        return redirect()->route('services.index')
+            ->with('success', 'Serviço cadastrado com sucesso.');
     }
 
-    public function edit($id)
+    public function edit(Service $service)
     {
-        $service = Service::findOrFail($id);
-
         return view('services.edit', compact('service'));
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreServiceRequest $request, Service $service)
     {
-        $service = Service::findOrFail($id);
+        $service->update($request->validated());
 
-        $service->update([
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'duration' => $request->duration
-        ]);
-
-        return redirect('/services');
+        return redirect()->route('services.index')
+            ->with('success', 'Serviço atualizado com sucesso.');
     }
 
-    public function destroy($id)
+    public function destroy(Service $service)
     {
-        $service = Service::findOrFail($id);
+        if ($service->appointments()->exists()) {
+            return back()->with('error', 'Não é possível excluir um serviço com agendamentos.');
+        }
 
         $service->delete();
 
-        return redirect('/services');
+        return redirect()->route('services.index')
+            ->with('success', 'Serviço excluído com sucesso.');
     }
 }
-

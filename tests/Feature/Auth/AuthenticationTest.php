@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -27,7 +28,33 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('client.dashboard'));
+    }
+
+    public function test_each_role_is_redirected_to_its_own_home_after_login(): void
+    {
+        $destinations = [
+            User::ROLE_ADMIN => 'dashboard',
+            User::ROLE_RECEPTIONIST => 'agenda',
+            User::ROLE_PROFESSIONAL => 'professional.dashboard',
+            User::ROLE_CLIENT => 'client.dashboard',
+        ];
+
+        foreach ($destinations as $role => $routeName) {
+            $user = User::factory()->create([
+                'email' => $role.'@example.com',
+                'password' => Hash::make('password'),
+                'role' => $role,
+            ]);
+
+            $response = $this->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ]);
+
+            $response->assertRedirect(route($routeName));
+            $this->post('/logout');
+        }
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

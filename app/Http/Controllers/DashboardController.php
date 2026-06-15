@@ -2,64 +2,117 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Professional;
 use App\Models\Service;
-use App\Models\Appointment;
-use Illuminate\Support\Facades\DB;
+use App\Services\AnalyticsService;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function __construct(private readonly AnalyticsService $analytics)
     {
-        $today = date('Y-m-d');
+    }
 
-        $clients = Client::count();
-        $professionals = Professional::count();
-        $services = Service::count();
-        $appointments = Appointment::count();
+    public function index(Request $request)
+    {
+        $validated = $request->validate([
+            'period' => ['nullable', Rule::in(['today', 'week', 'month', '30days', 'custom'])],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
 
-        $appointmentsToday = Appointment::whereDate('appointment_date', $today)->count();
+        [$start, $end, $period] = $this->period($validated);
+        abort_if($start->diffInDays($end) > 366, 422, 'O periodo maximo permitido e de 366 dias.');
 
-        $confirmed = Appointment::where('status', 'confirmed')->count();
-        $canceled = Appointment::where('status', 'canceled')->count();
-        $done = Appointment::where('status', 'done')->count();
+        $periodAppointments = $this->analytics->loadAppointments($start, $end);
+        $todayAppointments = $this->analytics->loadAppointments(
+            CarbonImmutable::today(),
+            CarbonImmutable::today()
+        );
+        $weekAppointments = $this->analytics->loadAppointments(
+            CarbonImmutable::today()->startOfWeek(CarbonInterface::MONDAY),
+            CarbonImmutable::today()->endOfWeek(CarbonInterface::SUNDAY)
+        );
+        $monthAppointments = $this->analytics->loadAppointments(
+            CarbonImmutable::today()->startOfMonth(),
+            CarbonImmutable::today()->endOfMonth()
+        );
 
-        $nextAppointments = Appointment::with([
-            'client',
-            'professional',
-            'service'
-        ])
-        ->whereDate('appointment_date', $today)
-        ->orderBy('start_time')
-        ->limit(7)
-        ->get();
+        $metrics = $this->analytics->metrics($periodAppointments);
+        $todayMetrics = $this->analytics->metrics($todayAppointments);
+        $weekMetrics = $this->analytics->metrics($weekAppointments);
+        $monthMetrics = $this->analytics->metrics($monthAppointments);
+        $dailySeries = $this->analytics->dailySeries($periodAppointments, $start, $end);
+        $statusSeries = $this->analytics->statusSeries($periodAppointments);
+        $serviceRanking = $this->analytics->serviceRanking($periodAppointments);
+        $professionalRanking = $this->analytics->professionalRanking($periodAppointments);
+        $hourRanking = $this->analytics->hourRanking($periodAppointments);
+        $bestProfessional = $professionalRanking['labels'][0] ?? 'Sem dados';
 
-        $monthlyAppointments = Appointment::select(
-                DB::raw('COUNT(*) as total'),
-                DB::raw('MONTH(appointment_date) as month')
-            )
-            ->whereRaw('appointment_date >= DATE_SUB(NOW(), INTERVAL 6 MONTH)')
-            ->groupBy('month')
-            ->orderBy('month')
-            ->pluck('total');
+        $nextAppointments = Appointment::query()
+            ->with(['client', 'professional', 'service'])
+            ->whereDate('appointment_date', today()->toDateString())
+            ->where('status', '!=', Appointment::STATUS_CANCELED)
+            ->orderBy('start_time')
+            ->limit(7)
+            ->get();
 
-        $revenue = Appointment::where('status', 'done')
-            ->join('services', 'appointments.service_id', '=', 'services.id')
-            ->sum('services.price');
+        $newClients = Client::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+        $recurringClients = $periodAppointments
+            ->where('status', '!=', Appointment::STATUS_CANCELED)
+            ->countBy('client_id')
+            ->filter(fn (int $count) => $count > 1)
+            ->count();
 
-        return view('dashboard', compact(
-            'clients',
-            'professionals',
-            'services',
-            'appointments',
-            'appointmentsToday',
-            'confirmed',
-            'canceled',
-            'done',
-            'nextAppointments',
-            'monthlyAppointments',
-            'revenue'
-        ));
+        return view('dashboard', [
+            'bestProfessional' => $bestProfessional,
+            'clients' => Client::count(),
+            'dailySeries' => $dailySeries,
+            'end' => $end,
+            'hourRanking' => $hourRanking,
+            'metrics' => $metrics,
+            'monthMetrics' => $monthMetrics,
+            'newClients' => $newClients,
+            'nextAppointments' => $nextAppointments,
+            'period' => $period,
+            'professionalRanking' => $professionalRanking,
+            'professionals' => Professional::count(),
+            'recurringClients' => $recurringClients,
+            'serviceRanking' => $serviceRanking,
+            'services' => Service::count(),
+            'start' => $start,
+            'statusSeries' => $statusSeries,
+            'todayMetrics' => $todayMetrics,
+            'weekMetrics' => $weekMetrics,
+        ]);
+    }
+
+    private function period(array $validated): array
+    {
+        $period = $validated['period'] ?? 'month';
+        $today = CarbonImmutable::today();
+
+        return match ($period) {
+            'today' => [$today, $today->endOfDay(), $period],
+            'week' => [
+                $today->startOfWeek(CarbonInterface::MONDAY),
+                $today->endOfWeek(CarbonInterface::SUNDAY),
+                $period,
+            ],
+            '30days' => [$today->subDays(29), $today->endOfDay(), $period],
+            'custom' => [
+                CarbonImmutable::parse($validated['start_date'] ?? $today->startOfMonth())->startOfDay(),
+                CarbonImmutable::parse($validated['end_date'] ?? $today)->endOfDay(),
+                $period,
+            ],
+            default => [$today->startOfMonth(), $today->endOfMonth(), 'month'],
+        };
     }
 }
